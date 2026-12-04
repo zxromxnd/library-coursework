@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - run: dotnet restore LibraryCoursework.slnx
       - run: dotnet tool restore
       - run: dotnet ef migrations has-pending-model-changes --project src/Library.Api
       - run: dotnet test tests/Library.Tests -c Release --collect:"XPlat Code Coverage"
