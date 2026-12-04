@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: library
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-library_dev}
+    volumes:
+      - library-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library -d library"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build: .
+    environment:
+      ConnectionStrings__Library: Host=db;Database=library;Username=library;Password=${DB_PASSWORD:-library_dev};GSS Encryption Mode=Disable
+    command: ["--seed"]
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    build: .
+    environment:
+      ConnectionStrings__Library: Host=db;Database=library;Username=library;Password=${DB_PASSWORD:-library_dev};GSS Encryption Mode=Disable
+      ASPNETCORE_HTTP_PORTS: 8080
+    ports:
+      - "127.0.0.1:${APP_PORT:-5080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  tests:
+    build:
+      context: .
+      target: test
+    profiles: [test]
+    environment:
+      LIBRARY_TEST_CONNECTION: Host=db;Database=library_coursework_test;Username=library;Password=${DB_PASSWORD:-library_dev};GSS Encryption Mode=Disable
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  library-data:
