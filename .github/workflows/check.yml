@@ -1,0 +1,34 @@
+name: Database checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: library
+          POSTGRES_PASSWORD: library_ci
+          POSTGRES_DB: library
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U library -d library"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      LIBRARY_TEST_CONNECTION: Host=localhost;Database=library_coursework_test;Username=library;Password=library_ci;GSS Encryption Mode=Disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet tool restore
+      - run: dotnet ef migrations has-pending-model-changes --project src/Library.Api
+      - run: dotnet test tests/Library.Tests -c Release --collect:"XPlat Code Coverage"
+      - run: python3 scripts/check_coverage.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: tests/Library.Tests/TestResults/**/coverage.cobertura.xml

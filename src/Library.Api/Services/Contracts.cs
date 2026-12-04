@@ -5,7 +5,7 @@ public record NewEdition(string Title, string Language, int? PublicationYear, Ne
 public record NewReader(string GivenName, string FamilyName, string Phone);
 public record IssueRequest(int ReaderId, int[] InventoryNumbers, DateOnly IssuedOn, DateOnly DueOn);
 public record ReturnRequest(DateOnly ReturnedOn);
-public record EditionView(int Id, string Title, string Language, int? PublicationYear, string[] Authors, int[] InventoryNumbers);
+public record EditionView(int Id, string Title, string Language, int? PublicationYear, string[] Authors, int[] InventoryNumbers, int[] AuthorIds);
 public record LoanView(int Id, int ReaderId, string ReaderName, int InventoryNumber, string Title, DateOnly IssuedOn, DateOnly DueOn, DateOnly? ReturnedOn);
 public record CopyView(int InventoryNumber, string Title, string Language, bool Available);
 public class DomainException(string message, int status = 400) : Exception(message)

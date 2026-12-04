@@ -37,7 +37,7 @@ public class LibraryService(LibraryContext db)
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return new(edition.Id, title, language, r.PublicationYear,
-            authors.Select(a => string.Join(" ", new[] { a.GivenName, a.FamilyName, a.PenName }.Where(x => x != null))).ToArray(), r.InventoryNumbers);
+            authors.Select(a => string.Join(" ", new[] { a.GivenName, a.FamilyName, a.PenName }.Where(x => x != null))).ToArray(), r.InventoryNumbers, authors.Select(a => a.Id).ToArray());
     }
 
     public async Task<Reader> RegisterReader(NewReader r)
