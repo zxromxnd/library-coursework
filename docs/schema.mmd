@@ -1,0 +1,40 @@
+erDiagram
+    authors ||--o{ authorships : writes
+    editions ||--|{ authorships : has
+    editions ||--|{ copies : contains
+    readers ||--o{ loans : borrows
+    copies ||--o{ loans : history
+    authors {
+        int id PK
+        varchar given_name
+        varchar family_name
+        varchar pen_name
+    }
+    editions {
+        int id PK
+        varchar title
+        varchar language
+        int publication_year
+    }
+    authorships {
+        int author_id PK,FK
+        int edition_id PK,FK
+    }
+    copies {
+        int inventory_number PK
+        int edition_id FK
+    }
+    readers {
+        int id PK
+        varchar given_name
+        varchar family_name
+        varchar phone
+    }
+    loans {
+        int id PK
+        int reader_id FK
+        int inventory_number FK
+        date issued_on
+        date due_on
+        date returned_on
+    }
