@@ -31,6 +31,8 @@ public static class Validation
         if (r.ReaderId <= 0 || r.InventoryNumbers is null || r.InventoryNumbers.Length is < 1 or > 20 ||
             r.InventoryNumbers.Any(x => x <= 0) || r.InventoryNumbers.Distinct().Count() != r.InventoryNumbers.Length)
             throw new DomainException("Потрібен читач та 1..20 різних інвентарних номерів.");
+        if (r.IssuedOn == default || r.DueOn == default)
+            throw new DomainException("Вкажіть дату видачі та планову дату повернення.");
         if (r.DueOn < r.IssuedOn) throw new DomainException("Дата повернення за планом передує видачі.");
     }
 }

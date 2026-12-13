@@ -9,6 +9,46 @@ public class ApiTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixture>,
 {
     public Task InitializeAsync() => fixture.Reset();
     public Task DisposeAsync() => Task.CompletedTask;
+    [Fact]
+    public async Task Missing_dates_leave_loan_history_unchanged()
+    {
+        Environment.SetEnvironmentVariable("ConnectionStrings__Library", fixture.Connection);
+        await using var app = new WebApplicationFactory<Program>();
+        using var client = app.CreateClient();
+        var edition = new NewEdition("Кобзар", "uk", 2020, [new("Тарас", "Шевченко", null)], [501]);
+        (await client.PostAsJsonAsync("/editions", edition)).EnsureSuccessStatusCode();
+        var reader = new NewReader("Олена", "Коваль", "+380501234567");
+        (await client.PostAsJsonAsync("/readers", reader)).EnsureSuccessStatusCode();
+
+        var day = new DateOnly(2026, 11, 1);
+        int[] inventoryNumbers = [501];
+        foreach (var body in new object[]
+        {
+            new { readerId = 1, inventoryNumbers },
+            new { readerId = 1, inventoryNumbers, dueOn = day },
+            new { readerId = 1, inventoryNumbers, issuedOn = day },
+            new IssueRequest(1, inventoryNumbers, DateOnly.MinValue, day),
+            new IssueRequest(1, inventoryNumbers, day, DateOnly.MinValue)
+        })
+        {
+            using var rejected = await client.PostAsJsonAsync("/loans", body);
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        }
+        Assert.Empty((await client.GetFromJsonAsync<LoanView[]>("/readers/1/loans"))!);
+
+        var issue = new IssueRequest(1, inventoryNumbers, day, day);
+        using var response = await client.PostAsJsonAsync("/loans", issue);
+        response.EnsureSuccessStatusCode();
+        var loan = Assert.Single((await response.Content.ReadFromJsonAsync<LoanView[]>())!);
+        var path = $"/loans/{loan.Id}/return";
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(path, new ReturnRequest(default))).StatusCode);
+        var unchanged = Assert.Single((await client.GetFromJsonAsync<LoanView[]>("/readers/1/loans"))!);
+        Assert.Equal(loan.Id, unchanged.Id);
+        Assert.Null(unchanged.ReturnedOn);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(path, new ReturnRequest(day))).StatusCode);
+    }
+
     [Fact] public async Task Http_workflow_and_constraint_errors()
     {
         Environment.SetEnvironmentVariable("ConnectionStrings__Library", fixture.Connection);

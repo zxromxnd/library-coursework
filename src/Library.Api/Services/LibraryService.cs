@@ -80,6 +80,7 @@ public class LibraryService(LibraryContext db)
 
     public async Task<LoanView> Return(int id, DateOnly date)
     {
+        if (date == default) throw new DomainException("Вкажіть фактичну дату повернення.");
         await using var tx = await db.Database.BeginTransactionAsync();
         var number = await db.Loans.Where(x => x.Id == id).Select(x => (int?)x.InventoryNumber).SingleOrDefaultAsync()
             ?? throw new DomainException("Видачу не знайдено.", 404);
